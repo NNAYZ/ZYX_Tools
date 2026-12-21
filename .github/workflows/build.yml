@@ -13,7 +13,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x64, Win32, ARM64]
+        include:
+          - arch: x64
+            msvc_arch: x64
+            tool_arch: x64
+            artifact: ZYXTools-win-x64
+          - arch: x86
+            msvc_arch: amd64_x86
+            tool_arch: x86
+            artifact: ZYXTools-win-x86
+          - arch: arm64
+            msvc_arch: amd64_arm64
+            tool_arch: arm64
+            artifact: ZYXTools-win-arm64
 
     steps:
       - name: Checkout
@@ -22,18 +34,18 @@ jobs:
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
         with:
-          arch: ${{ matrix.arch }}
+          arch: ${{ matrix.msvc_arch }}
+
+      - name: Setup Ninja
+        uses: seanmiddleditch/gha-setup-ninja@v5
 
       - name: Download tools
         shell: pwsh
-        run: |
-          $arch = "${{ matrix.arch }}"
-          $toolArch = if ($arch -eq "Win32") { "x86" } elseif ($arch -eq "ARM64") { "arm64" } else { "x64" }
-          ./download-tools.ps1 -Force -Arch $toolArch
+        run: ./download-tools.ps1 -Force -Arch ${{ matrix.tool_arch }}
 
       - name: Configure
         shell: pwsh
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A ${{ matrix.arch }}
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
         shell: pwsh
@@ -42,17 +54,15 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          $arch = "${{ matrix.arch }}"
-          $name = if ($arch -eq "Win32") { "ZYXTools-win-x86" } elseif ($arch -eq "ARM64") { "ZYXTools-win-arm64" } else { "ZYXTools-win-x64" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "build/Release/ZYXTools.exe" "dist/$name.exe"
-          "ARTIFACT_NAME=$name" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $exe = if (Test-Path "build/Release/ZYXTools.exe") { "build/Release/ZYXTools.exe" } else { "build/ZYXTools.exe" }
+          Copy-Item $exe "dist/${{ matrix.artifact }}.exe"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.ARTIFACT_NAME }}
-          path: dist/${{ env.ARTIFACT_NAME }}.exe
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}.exe
 
   release:
     needs: build

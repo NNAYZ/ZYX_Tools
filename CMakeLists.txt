@@ -17,9 +17,19 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(webview2)
 
-if(CMAKE_GENERATOR_PLATFORM MATCHES "ARM64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64|aarch64")
+# Detect target arch (works for VS generator and Ninja+MSVC).
+set(_target_arch "${CMAKE_SYSTEM_PROCESSOR}")
+if(CMAKE_GENERATOR_PLATFORM)
+  set(_target_arch "${CMAKE_GENERATOR_PLATFORM}")
+endif()
+if(MSVC_CXX_ARCHITECTURE_ID)
+  set(_target_arch "${MSVC_CXX_ARCHITECTURE_ID}")
+endif()
+
+string(TOLOWER "${_target_arch}" _target_arch_lower)
+if(_target_arch_lower MATCHES "arm64|aarch64")
   set(WV2_ARCH arm64)
-elseif(CMAKE_SIZEOF_VOID_P EQUAL 8)
+elseif(_target_arch_lower MATCHES "x64|amd64|x86_64")
   set(WV2_ARCH x64)
 else()
   set(WV2_ARCH x86)

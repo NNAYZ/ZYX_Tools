@@ -14,19 +14,21 @@ New-Item -ItemType Directory -Force -Path $toolsDir | Out-Null
 $ytdlpUrls = @{
   'x64'   = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
   'x86'   = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_x86.exe'
-  'arm64' = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_arm64.exe'
+  'arm64' = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_win_arm64.exe'
 }
 
+# yt-dlp/FFmpeg-Builds provides win32/win64/winarm64 builds (good match for this project).
 $ffmpegUrls = @{
   'x64' = @(
+    'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
     'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip',
     'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip'
   )
   'x86' = @(
-    'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials-win32.zip',
-    'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win32-gpl.zip'
+    'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win32-gpl.zip'
   )
   'arm64' = @(
+    'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-winarm64-gpl.zip',
     'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-winarm64-gpl.zip'
   )
 }
@@ -62,7 +64,7 @@ if (Need 'ffmpeg.exe') {
 
   if (-not $done) {
     Remove-Item -Recurse -Force $work
-    throw 'Could not download ffmpeg. Check your internet connection and try again.'
+    throw "Could not download ffmpeg for $Arch. Check your internet connection and try again."
   }
 
   Write-Host 'Unpacking ...'
