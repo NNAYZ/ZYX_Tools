@@ -50,5 +50,9 @@ Prereqs:
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 - [FFmpeg](https://ffmpeg.org/)
 
+## License
+
+[MIT](LICENSE). You're free to use, copy, and modify this project — just please credit **@ItzZyann**.
+
 © ItzZyann 2026
 
