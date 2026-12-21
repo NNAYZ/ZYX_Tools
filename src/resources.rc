@@ -1,0 +1,10 @@
+#include "resource.h"
+
+IDI_APP_ICON ICON "app.ico"
+
+IDR_UI_HTML RCDATA "..\\ui\\index.html"
+IDR_UI_CSS  RCDATA "..\\ui\\style.css"
+IDR_UI_JS   RCDATA "..\\ui\\app.js"
+
+IDR_TOOL_YTDLP  RCDATA "..\\tools\\yt-dlp.exe"
+IDR_TOOL_FFMPEG RCDATA "..\\tools\\ffmpeg.exe"

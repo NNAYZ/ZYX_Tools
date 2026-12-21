@@ -1,0 +1,15 @@
+﻿/build/
+/out/
+/.vs/
+/.vscode/
+CMakeUserPresets.json
+
+# bundled tools (download locally / in CI)
+/tools/*.exe
+/tools/*.zip
+
+# local artifacts
+*.pdb
+*.ilk
+Thumbs.db
+.DS_Store

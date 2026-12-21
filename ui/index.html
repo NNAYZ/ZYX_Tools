@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https: data:; style-src 'self'; script-src 'self'">
+  <title>ZYX Tools</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <span class="logo">Z</span>
+      <div>
+        <h1>ZYX Tools</h1>
+        <p>Paste a link, pick your quality, download.</p>
+      </div>
+    </header>
+
+    <section id="banner" class="card warn" hidden>
+      <strong id="bannerTitle">Preparing tools...</strong>
+      <p id="bannerText">Unpacking built-in tools for first run. This can take a moment.</p>
+      <div id="bannerBar" class="bar" style="margin-top:10px;"><div class="fill busy"></div></div>
+    </section>
+
+    <section class="card">
+      <label for="url">YouTube link</label>
+      <div class="row">
+        <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false">
+        <button id="check" class="primary">Fetch</button>
+      </div>
+      <p id="error" class="error" hidden></p>
+    </section>
+
+    <section id="result" class="card" hidden>
+      <div class="media">
+        <img id="thumb" alt="">
+        <div class="meta">
+          <h2 id="title"></h2>
+          <p id="sub"></p>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-mode="audio" role="tab">Audio</button>
+        <button class="tab" data-mode="video" role="tab">Video</button>
+      </div>
+
+      <div id="audioOpts" class="grid">
+        <div>
+          <label for="aFormat">File type</label>
+          <select id="aFormat">
+            <option value="mp3">MP3</option>
+            <option value="m4a">M4A (AAC)</option>
+            <option value="opus">Opus</option>
+            <option value="ogg">OGG (Vorbis)</option>
+            <option value="flac">FLAC (lossless)</option>
+            <option value="wav">WAV (lossless)</option>
+          </select>
+        </div>
+        <div>
+          <label for="aRate">Bitrate</label>
+          <select id="aRate">
+            <option value="64">64 kbps</option>
+            <option value="96">96 kbps</option>
+            <option value="128">128 kbps</option>
+            <option value="160">160 kbps</option>
+            <option value="192" selected>192 kbps</option>
+            <option value="256">256 kbps</option>
+            <option value="320">320 kbps</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="videoOpts" class="grid" hidden>
+        <div>
+          <label for="vFormat">File type</label>
+          <select id="vFormat">
+            <option value="mp4">MP4</option>
+            <option value="webm">WebM</option>
+            <option value="mkv">MKV</option>
+          </select>
+        </div>
+        <div>
+          <label for="vHeight">Resolution (up to)</label>
+          <select id="vHeight">
+            <option value="0">Best available</option>
+            <option value="2160">2160p (4K)</option>
+            <option value="1440">1440p</option>
+            <option value="1080" selected>1080p</option>
+            <option value="720">720p</option>
+            <option value="480">480p</option>
+            <option value="360">360p</option>
+            <option value="240">240p</option>
+            <option value="144">144p</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="folder">
+        <div class="folder-text">
+          <span class="folder-label">Save to</span>
+          <span id="folderPath" class="folder-path"></span>
+        </div>
+        <button id="pick" class="ghost">Change</button>
+      </div>
+
+      <button id="download" class="primary wide">Download</button>
+
+      <div id="progress" hidden>
+        <div class="bar"><div id="fill" class="fill"></div></div>
+        <div class="stats">
+          <span id="statusText">Starting...</span>
+          <span id="numbers"></span>
+        </div>
+        <div class="actions">
+          <button id="cancel" class="ghost">Cancel</button>
+          <button id="open" class="ghost" hidden>Open folder</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>&copy; ItzZyann 2026 | All rights reserved <button id="credits" class="link">Credits</button></p>
+    </footer>
+
+    <div id="creditsModal" class="modal" hidden>
+      <div class="modal-card">
+        <h2>Credits</h2>
+        <p>Bundled tools in this build:</p>
+        <ul id="creditsList"></ul>
+        <button id="creditsClose" class="ghost">Close</button>
+      </div>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
