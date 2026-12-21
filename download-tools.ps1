@@ -1,6 +1,6 @@
 ﻿param(
   [switch]$Force,
-  [ValidateSet('x64','x86','arm64')]
+  [ValidateSet('x64','x86')]
   [string]$Arch = 'x64'
 )
 
@@ -12,12 +12,10 @@ $toolsDir = Join-Path $PSScriptRoot 'tools'
 New-Item -ItemType Directory -Force -Path $toolsDir | Out-Null
 
 $ytdlpUrls = @{
-  'x64'   = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
-  'x86'   = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_x86.exe'
-  'arm64' = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_win_arm64.exe'
+  'x64' = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
+  'x86' = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_x86.exe'
 }
 
-# yt-dlp/FFmpeg-Builds provides win32/win64/winarm64 builds (good match for this project).
 $ffmpegUrls = @{
   'x64' = @(
     'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
@@ -26,10 +24,6 @@ $ffmpegUrls = @{
   )
   'x86' = @(
     'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win32-gpl.zip'
-  )
-  'arm64' = @(
-    'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-winarm64-gpl.zip',
-    'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-winarm64-gpl.zip'
   )
 }
 

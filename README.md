@@ -18,7 +18,7 @@ The UI is plain **HTML/CSS/JS** hosted inside a native **C++ + WebView2** app. I
 
 ## Download
 
-Grab a prebuilt exe from the **Releases** page (Windows x64 / x86 / ARM64).
+Grab a prebuilt exe from the **Releases** page (Windows x64 / x86).
 
 > Requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already included on Windows 11).
 
@@ -31,14 +31,14 @@ Prereqs:
 1. Fetch the bundled tools into `tools/`:
    ```powershell
    .\download-tools.ps1
-   # or: .\download-tools.ps1 -Arch x64|x86|arm64
+   # or: .\download-tools.ps1 -Arch x64|x86
    ```
 2. Configure and build:
    ```bat
    cmake -S . -B build -G "Visual Studio 17 2022" -A x64
    cmake --build build --config Release
    ```
-   The app is at `build\Release\ZYXTools.exe`. (Use `-A Win32` for 32-bit, `-A ARM64` for ARM64, and pass the matching `-Arch` to the download script.)
+   The app is at `build\Release\ZYXTools.exe`. (Use `-A Win32` for 32-bit, and pass `-Arch x86` to the download script.)
 
 ## Notes
 
