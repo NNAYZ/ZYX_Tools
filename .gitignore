@@ -13,3 +13,13 @@ CMakeUserPresets.json
 *.ilk
 Thumbs.db
 .DS_Store
+
+# Android
+/android/.gradle/
+/android/local.properties
+/android/.idea/
+/android/**/build/
+/android/app/src/main/assets/ui/
+/android/captures/
+/android/.cxx/
+*.iml

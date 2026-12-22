@@ -1,0 +1,3 @@
+﻿-keep class com.yausername.** { *; }
+-dontwarn org.apache.commons.**
+-dontwarn com.fasterxml.jackson.**

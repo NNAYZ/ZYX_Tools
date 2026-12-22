@@ -1,10 +1,15 @@
-const bridge = window.chrome && window.chrome.webview;
+﻿const bridge = (window.chrome && window.chrome.webview)
+  ? { send: (msg) => window.chrome.webview.postMessage(msg), onMessage: (fn) => window.chrome.webview.addEventListener('message', e => fn(String(e.data))) }
+  : (window.ZYX && window.ZYX.postMessage)
+    ? { send: (msg) => window.ZYX.postMessage(msg), onMessage: (fn) => { window.__zyx_fromNative = (msg) => fn(String(msg)); } }
+    : null;
+
 const $ = id => document.getElementById(id);
 
 const state = { mode: 'audio', url: '', working: false };
 
 function send(...parts) {
-  if (bridge) bridge.postMessage(parts.join('\t'));
+  if (bridge) bridge.send(parts.join('\t'));
 }
 
 function showError(message) {
@@ -183,10 +188,16 @@ const handlers = {
 };
 
 if (bridge) {
-  bridge.addEventListener('message', event => {
-    const [kind, ...rest] = String(event.data).split('\t');
+  bridge.onMessage(data => {
+    const [kind, ...rest] = String(data).split('\t');
     if (handlers[kind]) handlers[kind](...rest);
   });
+}
+
+// Android: folder is managed by the app.
+if (window.ZYX && !window.chrome?.webview) {
+  const pick = document.getElementById('pick');
+  if (pick) pick.style.display = 'none';
 }
 
 $('check').addEventListener('click', fetchInfo);

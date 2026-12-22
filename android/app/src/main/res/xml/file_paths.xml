@@ -1,0 +1,4 @@
+﻿<paths>
+    <external-path name="downloads" path="Download/" />
+    <external-path name="external" path="." />
+</paths>
