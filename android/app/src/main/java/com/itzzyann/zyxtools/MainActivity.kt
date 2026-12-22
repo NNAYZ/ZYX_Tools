@@ -43,6 +43,9 @@ class MainActivity : AppCompatActivity() {
 
     private val publicDirLabel: String = "Downloads/ZYXTools"
 
+    // Tried in order when YouTube returns 403 / Forbidden on Android.
+    private val playerClients = listOf("", "android_vr", "tv", "mweb")
+
     private val currentProcessId = AtomicReference<String?>(null)
     @Volatile private var lastDownloadedFile: File? = null
 
@@ -113,6 +116,33 @@ class MainActivity : AppCompatActivity() {
 
     private fun oneOf(value: String, allowed: Set<String>): Boolean = allowed.contains(value)
 
+    private fun isBlockedError(text: String?): Boolean {
+        if (text == null) return false
+        val lower = text.lowercase(Locale.US)
+        return lower.contains("403") ||
+               lower.contains("forbidden") ||
+               lower.contains("unable to download video data") ||
+               lower.contains("sign in to confirm")
+    }
+
+    private fun friendlyError(raw: String?, fallback: String): String {
+        val first = tidy(raw?.lineSequence()?.firstOrNull())
+        if (first.isBlank()) return fallback
+        return if (isBlockedError(first))
+            "YouTube blocked this download (HTTP 403). Try again later or switch format."
+        else first
+    }
+
+    private fun infoRequest(url: String, client: String): YoutubeDLRequest {
+        val request = YoutubeDLRequest(url)
+        request.addOption("--no-playlist")
+        request.addOption("--retries", "2")
+        if (client.isNotEmpty()) {
+            request.addOption("--extractor-args", "youtube:player_client=$client")
+        }
+        return request
+    }
+
     private fun requestInfo(url: String) {
         if (!looksLikeUrl(url)) {
             send("info", "error", "That does not look like a valid link.")
@@ -120,22 +150,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         lifecycleScope.launch {
-            try {
-                val info = withContext(Dispatchers.IO) {
-                    val req = YoutubeDLRequest(url)
-                    req.addOption("--no-playlist")
-                    YoutubeDL.getInstance().getInfo(req)
-                }
+            var lastError = "Could not read that link."
+            for ((index, client) in playerClients.withIndex()) {
+                try {
+                    val info = withContext(Dispatchers.IO) {
+                        YoutubeDL.getInstance().getInfo(infoRequest(url, client))
+                    }
 
-                val title = tidy(info.title ?: "Unknown title")
-                val uploader = tidy(info.uploader ?: "NA")
-                val duration = (info.duration ?: 0).toString()
-                val thumb = tidy(info.thumbnail ?: "")
-                send("info", "ok", title, uploader, duration, thumb)
-            } catch (e: Exception) {
-                val msg = tidy(e.message?.lineSequence()?.firstOrNull() ?: "Could not read that link.")
-                send("info", "error", msg)
+                    val title = tidy(info.title ?: "Unknown title")
+                    val uploader = tidy(info.uploader ?: "NA")
+                    val duration = (info.duration ?: 0).toString()
+                    val thumb = tidy(info.thumbnail ?: "")
+                    send("info", "ok", title, uploader, duration, thumb)
+                    return@launch
+                } catch (e: Exception) {
+                    lastError = e.message ?: lastError
+                    if (!isBlockedError(lastError) || index == playerClients.lastIndex) break
+                }
             }
+            send("info", "error", friendlyError(lastError, "Could not read that link."))
         }
     }
 
@@ -163,33 +196,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun requestDownload(parts: List<String>) {
-        if (parts.size < 5 || !looksLikeUrl(parts[1])) {
-            send("done", "fail", "That does not look like a valid link.")
-            return
-        }
-
+    private fun downloadRequest(parts: List<String>, client: String): YoutubeDLRequest? {
         val url = parts[1]
         val mode = parts[2]
-
-        if (!workDir.exists()) workDir.mkdirs()
 
         val request = YoutubeDLRequest(url)
         request.addOption("--no-playlist")
         request.addOption("--no-warnings")
         request.addOption("--newline")
+        request.addOption("--retries", "2")
+        request.addOption("--fragment-retries", "2")
+        request.addOption("--socket-timeout", "15")
         request.addOption("-P", workDir.absolutePath)
         request.addOption("-o", "%(title).150B.%(ext)s")
+
+        if (client.isNotEmpty()) {
+            request.addOption("--extractor-args", "youtube:player_client=$client")
+        }
 
         if (mode == "audio") {
             val format = parts[3]
             val rate = parts[4]
             val allowedFormats = setOf("mp3", "m4a", "opus", "ogg", "wav", "flac")
             val allowedRates = setOf("64", "96", "128", "160", "192", "256", "320")
-            if (!oneOf(format, allowedFormats) || !oneOf(rate, allowedRates)) {
-                send("done", "fail", "Invalid audio options.")
-                return
-            }
+            if (!oneOf(format, allowedFormats) || !oneOf(rate, allowedRates)) return null
 
             request.addOption("-f", "bestaudio/best")
             request.addOption("-x")
@@ -202,10 +232,7 @@ class MainActivity : AppCompatActivity() {
             val height = parts[4]
             val allowedContainers = setOf("mp4", "webm", "mkv")
             val allowedHeights = setOf("0", "2160", "1440", "1080", "720", "480", "360", "240", "144")
-            if (!oneOf(container, allowedContainers) || !oneOf(height, allowedHeights)) {
-                send("done", "fail", "Invalid video options.")
-                return
-            }
+            if (!oneOf(container, allowedContainers) || !oneOf(height, allowedHeights)) return null
 
             var sort = if (height == "0") "res" else "res:$height"
             if (container == "mp4") sort += ",vcodec:h264,acodec:aac"
@@ -214,50 +241,85 @@ class MainActivity : AppCompatActivity() {
             request.addOption("-S", sort)
             request.addOption("--merge-output-format", container)
         } else {
-            send("done", "fail", "Choose audio or video.")
+            return null
+        }
+
+        return request
+    }
+
+    private fun requestDownload(parts: List<String>) {
+        if (parts.size < 5 || !looksLikeUrl(parts[1])) {
+            send("done", "fail", "That does not look like a valid link.")
             return
         }
+
+        if (downloadRequest(parts, "") == null) {
+            val mode = parts[2]
+            send("done", "fail", if (mode == "audio" || mode == "video") "Invalid $mode options." else "Choose audio or video.")
+            return
+        }
+
+        if (!workDir.exists()) workDir.mkdirs()
 
         val processId = "ZYX-" + UUID.randomUUID().toString()
         currentProcessId.set(processId)
         lastDownloadedFile = null
 
         lifecycleScope.launch {
+            var lastError = "The download failed."
+            var succeeded = false
+            var cancelled = false
             try {
                 withContext(Dispatchers.IO) {
-                    val before = snapshotFiles()
-                    YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
-                        val p = if (progress >= 0) String.format(Locale.US, "%.1f", progress) else "-1"
-                        val eta = if (etaInSeconds >= 0) etaInSeconds.toString() else ""
-                        send("progress", p, "", eta)
-
-                        val l = line ?: ""
-                        if (l.contains("[Merger]") || l.contains("[ExtractAudio]") || l.contains("[VideoRemuxer]") || l.contains("[FFmpeg")) {
-                            send("status", "Converting and saving...")
-                        } else if (l.contains("Destination:")) {
-                            val name = l.substringAfter("Destination:").trim()
-                            if (name.isNotEmpty()) {
-                                val f = File(name)
-                                lastDownloadedFile = if (f.isAbsolute) f else File(workDir, name)
-                            }
+                    for ((index, client) in playerClients.withIndex()) {
+                        if (currentProcessId.get() == null) {
+                            cancelled = true
+                            break
                         }
-                    }
 
-                    val afterFile = detectNewFile(before)
-                    if (afterFile != null) {
-                        lastDownloadedFile = afterFile
-                        exportToDownloads(afterFile)
+                        val request = downloadRequest(parts, client) ?: break
+                        val before = snapshotFiles()
+                        try {
+                            YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
+                                val p = if (progress >= 0) String.format(Locale.US, "%.1f", progress) else "-1"
+                                val eta = if (etaInSeconds >= 0) etaInSeconds.toString() else ""
+                                send("progress", p, "", eta)
+
+                                val l = line ?: ""
+                                if (l.contains("[Merger]") || l.contains("[ExtractAudio]") || l.contains("[VideoRemuxer]") || l.contains("[FFmpeg")) {
+                                    send("status", "Converting and saving...")
+                                } else if (l.contains("Destination:")) {
+                                    val name = l.substringAfter("Destination:").trim()
+                                    if (name.isNotEmpty()) {
+                                        val f = File(name)
+                                        lastDownloadedFile = if (f.isAbsolute) f else File(workDir, name)
+                                    }
+                                }
+                            }
+
+                            val afterFile = detectNewFile(before)
+                            if (afterFile != null) {
+                                lastDownloadedFile = afterFile
+                                exportToDownloads(afterFile)
+                            }
+                            succeeded = true
+                            return@withContext
+                        } catch (e: Exception) {
+                            lastError = e.message ?: lastError
+                            if (currentProcessId.get() == null || e.message?.contains("cancel", true) == true) {
+                                cancelled = true
+                                break
+                            }
+                            if (!isBlockedError(lastError) || index == playerClients.lastIndex) break
+                            send("status", "Retrying with another client...")
+                        }
                     }
                 }
 
-                send("done", "ok")
-            } catch (e: Exception) {
-                val cancelled = currentProcessId.get() == null
-                if (cancelled || e.message?.contains("cancel", true) == true) {
-                    send("done", "cancelled")
-                } else {
-                    val msg = tidy(e.message?.lineSequence()?.firstOrNull() ?: "The download failed.")
-                    send("done", "fail", msg)
+                when {
+                    succeeded -> send("done", "ok")
+                    cancelled -> send("done", "cancelled")
+                    else -> send("done", "fail", friendlyError(lastError, "The download failed."))
                 }
             } finally {
                 currentProcessId.set(null)
