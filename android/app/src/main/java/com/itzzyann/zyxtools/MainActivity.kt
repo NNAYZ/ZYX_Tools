@@ -1,4 +1,4 @@
-﻿package com.itzzyann.zyxtools
+package com.itzzyann.zyxtools
 
 import android.annotation.SuppressLint
 import android.app.DownloadManager
@@ -127,8 +127,8 @@ class MainActivity : AppCompatActivity() {
                     YoutubeDL.getInstance().getInfo(req)
                 }
 
-                val title = tidy(info.title ?: info.fulltitle ?: "Unknown title")
-                val uploader = tidy(info.uploader ?: info.channel ?: "NA")
+                val title = tidy(info.title ?: "Unknown title")
+                val uploader = tidy(info.uploader ?: "NA")
                 val duration = (info.duration ?: 0).toString()
                 val thumb = tidy(info.thumbnail ?: "")
                 send("info", "ok", title, uploader, duration, thumb)
@@ -226,7 +226,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 withContext(Dispatchers.IO) {
                     val before = snapshotFiles()
-                    YoutubeDL.getInstance().execute(request, { progress, etaInSeconds, line ->
+                    YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
                         val p = if (progress >= 0) String.format(Locale.US, "%.1f", progress) else "-1"
                         val eta = if (etaInSeconds >= 0) etaInSeconds.toString() else ""
                         send("progress", p, "", eta)
@@ -241,7 +241,7 @@ class MainActivity : AppCompatActivity() {
                                 lastDownloadedFile = if (f.isAbsolute) f else File(workDir, name)
                             }
                         }
-                    }, processId)
+                    }
 
                     val afterFile = detectNewFile(before)
                     if (afterFile != null) {

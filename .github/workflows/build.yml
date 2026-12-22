@@ -1,4 +1,4 @@
-﻿name: Build
+name: Build
 
 on:
   push:
@@ -96,18 +96,16 @@ jobs:
       - name: Package APK
         run: |
           mkdir -p dist
-          APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -n 1)
-          cp "$APK" dist/ZYXTools-android-v1.1.0-debug.apk
+          cp android/app/build/outputs/apk/debug/*.apk dist/
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ZYXTools-android
-          path: dist/ZYXTools-android-v1.1.0-debug.apk
+          path: dist/*.apk
 
   release:
     needs: [windows, android]
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -118,8 +116,20 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Zip build outputs
+        run: |
+          cd dist
+          zip -r "../Build Output.zip" .
+
+      - name: Upload zipped build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: Build Output
+          path: Build Output.zip
+
       - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: Build Output.zip
           generate_release_notes: true

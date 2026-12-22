@@ -1,4 +1,4 @@
-﻿# ZYX Tools
+# ZYX Tools
 
 A small app for downloading YouTube audio or video. Paste a link, pick the format/quality, and save it locally.
 
@@ -23,9 +23,9 @@ The UI is plain **HTML/CSS/JS**. I used a web UI because it's much easier for me
 
 ## Download
 
-Grab builds from the **Releases** page:
+Grab **`Build Output.zip`** from the **Releases** page (built by GitHub Actions). It contains:
 - Windows: `ZYXTools-win-x64.exe` / `ZYXTools-win-x86.exe`
-- Android: `ZYXTools-android-v1.1.0-debug.apk` (sideload)
+- Android: per-ABI debug APKs + universal APK (sideload)
 
 > Windows requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already included on Windows 11).
 

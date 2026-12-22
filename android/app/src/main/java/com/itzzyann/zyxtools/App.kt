@@ -1,4 +1,4 @@
-﻿package com.itzzyann.zyxtools
+package com.itzzyann.zyxtools
 
 import android.app.Application
 import android.util.Log

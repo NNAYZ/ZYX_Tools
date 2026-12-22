@@ -1,4 +1,4 @@
-﻿<resources>
+<resources>
     <string name="app_name">ZYX Tools</string>
 
     <style name="Theme.ZYXTools" parent="Theme.AppCompat.NoActionBar">

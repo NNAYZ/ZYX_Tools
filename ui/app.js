@@ -1,4 +1,4 @@
-﻿const bridge = (window.chrome && window.chrome.webview)
+const bridge = (window.chrome && window.chrome.webview)
   ? { send: (msg) => window.chrome.webview.postMessage(msg), onMessage: (fn) => window.chrome.webview.addEventListener('message', e => fn(String(e.data))) }
   : (window.ZYX && window.ZYX.postMessage)
     ? { send: (msg) => window.ZYX.postMessage(msg), onMessage: (fn) => { window.__zyx_fromNative = (msg) => fn(String(msg)); } }
